@@ -115,7 +115,7 @@ function save(){ls('mcq_ans_'+who.exam,JSON.stringify(ans))}
 
 // ---- name list + automatic details
 (function(){var s=$('nm'),h='<option value="">- select your name -</option>';
-  (CFG.roster||[]).forEach(function(r,i){h+='<option value="'+i+'">'+esc(r.name)+'</option>'});
+  (CFG.roster||[]).forEach(function(r,i){h+='<option value="'+i+'">'+esc(r.name)+' \u2014 '+esc(r.exam)+'</option>'});
   s.innerHTML=h})();
 $('nm').onchange=function(){
   var r=(CFG.roster||[])[this.value];var d=$('det');
