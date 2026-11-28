@@ -133,8 +133,10 @@ $('go').onclick=function(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('serr').textContent='Please enter a valid email id.';return}
   who={name:r.name,cls:r.cls,exam:r.exam,mobile:mb,email:em,code:cd};
   setupOrder();
-  var done=ls('mcq_done_'+who.exam);
-  if(done){try{showReport(JSON.parse(done));return}catch(e){}}
+  var done=ls('mcq_done_'+who.exam),ch=hash(cd+'|'+who.exam);
+  if(done){var dd=null;try{dd=JSON.parse(done)}catch(e){}
+    if(dd&&dd.ch===ch){showReport(dd);return}
+    if(dd&&dd.ch){$('serr').textContent='The code is not correct for this name.';return}}
   try{ans=JSON.parse(ls('mcq_ans_'+who.exam)||'{}')}catch(e){ans={}}
   build();$('start').classList.add('hide');$('test').classList.remove('hide');$('who').textContent=who.name;window.scrollTo(0,0);
 };
@@ -179,7 +181,7 @@ function submit(){
    }).catch(function(){fail('Could not reach the server. Check your internet and try again. Your answers are saved on this device.')});
 }
 function fail(m){$('terr').textContent=m;$('submit').disabled=$('submit2').disabled=false}
-function finish(d){d.answers=d.answers||ans;ls('mcq_done_'+who.exam,JSON.stringify(d));showReport(d)}
+function finish(d){d.answers=d.answers||ans;d.ch=hash(who.code+'|'+who.exam);ls('mcq_done_'+who.exam,JSON.stringify(d));showReport(d)}
 $('submit').onclick=$('submit2').onclick=submit;
 
 function skillLine(d){return Object.keys(d.bySkill).map(function(s){return s+' '+d.bySkill[s][0]+'/'+d.bySkill[s][1]}).join('; ')}
