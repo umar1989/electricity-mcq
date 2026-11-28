@@ -64,6 +64,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 <label class="f" for="nm">Your name</label>
 <select id="nm"></select>
 <div id="det" class="det hide"></div>
+<label class="f" for="cd">Your personal code</label><input id="cd" type="text" maxlength="10" placeholder="10-character code from your teacher" autocomplete="off" autocapitalize="characters" spellcheck="false">
 <label class="f" for="mb">Mobile number</label><input id="mb" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="off">
 <label class="f" for="em">Email id</label><input id="em" type="email" placeholder="name@example.com" autocomplete="off">
 <p id="serr" class="err"></p>
@@ -125,11 +126,12 @@ $('nm').onchange=function(){
 
 $('go').onclick=function(){
   var r=(CFG.roster||[])[$('nm').value];
-  var mb=$('mb').value.replace(/\s+/g,''),em=$('em').value.trim();
+  var mb=$('mb').value.replace(/\s+/g,''),em=$('em').value.trim(),cd=$('cd').value.trim().toUpperCase();
   if(!r){$('serr').textContent='Please select your name.';return}
+  if(!/^[A-Z0-9]{10}$/.test(cd)){$('serr').textContent='Please enter your 10-character personal code.';return}
   if(!/^[6-9]\d{9}$/.test(mb)){$('serr').textContent='Please enter a valid 10-digit mobile number.';return}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('serr').textContent='Please enter a valid email id.';return}
-  who={name:r.name,cls:r.cls,exam:r.exam,mobile:mb,email:em};
+  who={name:r.name,cls:r.cls,exam:r.exam,mobile:mb,email:em,code:cd};
   setupOrder();
   var done=ls('mcq_done_'+who.exam);
   if(done){try{showReport(JSON.parse(done));return}catch(e){}}
@@ -170,7 +172,7 @@ function submit(){
   $('submit').disabled=$('submit2').disabled=true;$('terr').textContent='Submitting...';
   if(CFG.demoKey){finish(localScore());return}
   if(!CFG.endpoint||CFG.endpoint.indexOf('PASTE_')===0){fail('This test is not connected to the answer sheet yet. Tell your teacher.');return}
-  fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:who.name,cls:who.cls,exam:who.exam,mobile:who.mobile,email:who.email,answers:ans})})
+  fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:who.name,cls:who.cls,exam:who.exam,mobile:who.mobile,email:who.email,code:who.code,answers:ans})})
    .then(function(r){return r.json()}).then(function(d){
      if(!d.ok){fail(d.error||'Submission failed.');return}
      d.answers=ans;sendForm(d);finish(d);
