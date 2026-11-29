@@ -45,6 +45,9 @@ button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .err{color:var(--bad);margin-top:10px}
 .hide{display:none}
+.katex-mathml{position:absolute!important;clip:rect(1px,1px,1px,1px)!important;padding:0!important;border:0!important;height:1px!important;width:1px!important;overflow:hidden!important}
+.katex{text-indent:0;letter-spacing:normal;text-transform:none;white-space:nowrap}
+
 .det{background:var(--sel);border-radius:8px;padding:8px 12px;margin-top:10px}
 .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600}
 .strong{background:var(--okbg);color:var(--ok)}.weak{background:var(--badbg);color:var(--bad)}.mid{background:var(--sel);color:var(--acc)}
@@ -106,7 +109,7 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorag
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffled(seed){var r=rng(seed),a=[0,1,2,3];for(var i=3;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
-function render(el){if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$',right:'$',display:false}],throwOnError:false})}
+function render(el,n){n=n||0;if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$',right:'$',display:false}],throwOnError:false});else if(n<60)setTimeout(function(){render(el,n+1)},250)}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 if(CFG.demoKey)$('demoBanner').classList.remove('hide');
 
