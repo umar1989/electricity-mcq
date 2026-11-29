@@ -49,13 +49,39 @@ $('go').onclick=function(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('serr').textContent='Please enter a valid email id.';return}
   who={name:r.name,cls:r.cls,exam:r.exam,mobile:mb,email:em,code:cd};
   setupOrder();
-  var done=ls('mcq_done_'+who.exam),ch=hash(cd+'|'+who.exam);
-  if(done){var dd=null;try{dd=JSON.parse(done)}catch(e){}
-    if(dd&&dd.ch===ch){showReport(dd);return}
-    if(dd&&dd.ch){$('serr').textContent='The code is not correct for this name.';return}}
+  if(CFG.demoKey){startTest();return}
+  if(!CFG.endpoint||CFG.endpoint.indexOf('PASTE_')===0){$('serr').textContent='This test is not connected to the answer sheet yet. Tell your teacher.';return}
+  $('go').disabled=true;$('serr').textContent='Checking your code...';
+  callServer({action:'auth',name:who.name,cls:who.cls,exam:who.exam,code:who.code},4,function(){$('serr').textContent='Server is busy, trying again...'})
+   .then(function(d){
+     $('go').disabled=false;
+     if(!d.ok){$('serr').textContent=d.error||'Could not check your code.';return}
+     $('serr').textContent='';
+     if(d.submitted){d.answers=d.answers||{};showReport(d);return}
+     startTest();
+   }).catch(function(){$('go').disabled=false;$('serr').textContent='Could not reach the server. Check your internet and try again.'});
+};
+function startTest(){
   try{ans=JSON.parse(ls('mcq_ans_'+who.exam)||'{}')}catch(e){ans={}}
   build();$('start').classList.add('hide');$('test').classList.remove('hide');$('who').textContent=who.name;window.scrollTo(0,0);
-};
+}
+// one request to the answer-sheet script; retries when the server is busy or the network drops
+function callServer(payload,tries,onRetry){
+  return new Promise(function(resolve,reject){
+    var n=0;
+    function attempt(){
+      n++;
+      fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+        .then(function(r){return r.json()})
+        .then(function(d){
+          if(!d.ok&&/^Server error|busy|Lock|timed out/i.test(d.error||'')&&n<tries){retry();return}
+          resolve(d);
+        }).catch(function(){if(n<tries)retry();else reject()});
+    }
+    function retry(){if(onRetry)onRetry(n);setTimeout(attempt,1500+Math.random()*3500)}
+    attempt();
+  });
+}
 function setupOrder(){var seed=hash(who.exam);DATA.groups.forEach(function(g){g.items.forEach(function(q){order[q.n]=shuffled(seed+q.n*7919)})})}
 
 function build(){
@@ -90,14 +116,14 @@ function submit(){
   $('submit').disabled=$('submit2').disabled=true;$('terr').textContent='Submitting...';
   if(CFG.demoKey){finish(localScore());return}
   if(!CFG.endpoint||CFG.endpoint.indexOf('PASTE_')===0){fail('This test is not connected to the answer sheet yet. Tell your teacher.');return}
-  fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:who.name,cls:who.cls,exam:who.exam,mobile:who.mobile,email:who.email,code:who.code,answers:ans})})
-   .then(function(r){return r.json()}).then(function(d){
+  callServer({action:'submit',name:who.name,cls:who.cls,exam:who.exam,mobile:who.mobile,email:who.email,code:who.code,answers:ans},6,function(n){$('terr').textContent='The server is busy, trying again ('+n+')...'})
+   .then(function(d){
      if(!d.ok){fail(d.error||'Submission failed.');return}
-     d.answers=ans;sendForm(d);finish(d);
+     d.answers=ans;if(!d.submitted)sendForm(d);finish(d);
    }).catch(function(){fail('Could not reach the server. Check your internet and try again. Your answers are saved on this device.')});
 }
 function fail(m){$('terr').textContent=m;$('submit').disabled=$('submit2').disabled=false}
-function finish(d){d.answers=d.answers||ans;d.ch=hash(who.code+'|'+who.exam);ls('mcq_done_'+who.exam,JSON.stringify(d));showReport(d)}
+function finish(d){d.answers=d.answers||ans;showReport(d)}
 $('submit').onclick=$('submit2').onclick=submit;
 
 function skillLine(d){return Object.keys(d.bySkill).map(function(s){return s+' '+d.bySkill[s][0]+'/'+d.bySkill[s][1]}).join('; ')}
